@@ -1,0 +1,5 @@
+id = "hello-rust"
+version = "1.0.0"
+kinds = ["example.hello-rust"]
+hosts = ["postman-echo.com"]
+http_credential = true
