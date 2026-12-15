@@ -1,5 +1,5 @@
 use serde_json::{Map, Value, json};
-use wormation_plugin_sdk::guest::rustmation::node::host::{
+use wormation_plugin_sdk::guest::wormation::node::host::{
     self, HttpRequest, LogLevel,
 };
 use wormation_plugin_sdk::guest::{self, Context, Descriptor, NodeError, NodeResult, PortItems};
@@ -9,7 +9,7 @@ const MAX_ECHO_ITEMS: usize = 10;
 
 struct HelloRust;
 
-impl guest::exports::rustmation::node::node::Guest for HelloRust {
+impl guest::exports::wormation::node::node::Guest for HelloRust {
     fn descriptors() -> Vec<Descriptor> {
         vec![Descriptor {
             kind: "example.hello-rust".into(),

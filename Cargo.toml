@@ -1,6 +1,6 @@
 [package]
 name = "hello-rust"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 
 [lib]
@@ -9,6 +9,6 @@ crate-type = ["cdylib"]
 
 [dependencies]
 serde_json = "1"
-wormation-plugin-sdk = { git = "https://github.com/wormation/wormation", rev = "0f88e7d2465cd479c8587253d2b82af22446c71d", features = ["guest"] }
+wormation-plugin-sdk = { git = "https://github.com/wormation/wormation", rev = "9ed1b9e9f610d560ed6ad5be8982634b2abd0bca", features = ["guest"] }
 
 [workspace]

@@ -99,7 +99,7 @@ pipeline instead of unsigned GitHub releases.
 Prerequisites: Rust 1.99 with `rustup target add wasm32-unknown-unknown`,
 `cargo install wasm-tools --version 1.264.0 --locked`, Python 3.11+, and
 `wormation-server` on `PATH` (or `WORMATION_SERVER=/abs/path/to/wormation-server`).
-Tested with Wormation 0.15.0 SDK `0f88e7d`, WIT `rustmation:node@0.2.0`.
+Use a packer, CI verifier and runtime supporting `wormation:node@0.2.0`.
 
 ```sh
 sh build.sh
@@ -116,9 +116,9 @@ cli="${WORMATION_SERVER:-wormation-server}"
 "$cli" plugin pack \
   --manifest manifest.toml \
   --component plugin.wasm \
-  --output hello-rust-1.0.0.wormation-plugin
+  --output hello-rust-1.1.0.wormation-plugin
 
-"$cli" plugin test hello-rust-1.0.0.wormation-plugin \
+"$cli" plugin test hello-rust-1.1.0.wormation-plugin \
   --items items.json \
   --config config.json
 ```

@@ -43,7 +43,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hello-rust"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde_json",
  "wormation-plugin-sdk",
@@ -309,8 +309,8 @@ dependencies = [
 
 [[package]]
 name = "wormation-plugin-sdk"
-version = "0.15.0"
-source = "git+https://github.com/wormation/wormation?rev=0f88e7d2465cd479c8587253d2b82af22446c71d#0f88e7d2465cd479c8587253d2b82af22446c71d"
+version = "0.17.1"
+source = "git+https://github.com/wormation/wormation?rev=9ed1b9e9f610d560ed6ad5be8982634b2abd0bca#9ed1b9e9f610d560ed6ad5be8982634b2abd0bca"
 dependencies = [
  "serde_json",
  "wit-bindgen",
