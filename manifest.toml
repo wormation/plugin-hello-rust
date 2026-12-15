@@ -1,5 +1,9 @@
 id = "hello-rust"
-version = "1.1.0"
+version = "1.2.0"
+icon = "plugin:hello"
 kinds = ["example.hello-rust"]
 hosts = ["postman-echo.com"]
 http_credential = true
+
+[icons]
+hello = "assets/hello.svg"

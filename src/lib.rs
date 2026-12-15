@@ -16,7 +16,7 @@ impl guest::exports::wormation::node::node::Guest for HelloRust {
             display_name: "Hello World (Rust)".into(),
             category: "Examples".into(),
             description: "Formats a greeting using host-rendered fields, dynamic ports, and an optional Postman Echo call.".into(),
-            icon: "message-square".into(),
+            icon: "plugin:hello".into(),
             inputs: vec!["main".into()],
             outputs: vec!["main".into()],
             dynamic_outputs: true,

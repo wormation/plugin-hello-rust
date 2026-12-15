@@ -61,6 +61,11 @@ with tempfile.TemporaryDirectory() as tmp:
         [*cli, "pack", "--manifest", "manifest.toml", "--component", component, "--output", bundle],
         check=True,
     )
+    # A `plugin:` package icon must be embedded as SVG markup, never a path.
+    manifest = json.loads(bundle.read_text())["manifest"]
+    if manifest.get("icon", "").startswith("plugin:"):
+        name = manifest["icon"].removeprefix("plugin:")
+        assert manifest["icons"][name].startswith("<svg"), manifest["icons"]
 
     def write_json(name, value):
         path = tmp_path / name

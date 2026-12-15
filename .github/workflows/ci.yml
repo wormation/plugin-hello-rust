@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: wormation/plugin-release-action@3552d4f21490fd2d68becb5998cf6c0b6dffbd7d # v1.1.0
+      - uses: wormation/plugin-release-action@469d2a26e2c518c9beae0a96674e965b652fcc9a # v1.3.0
         with:
           working-directory: .
           language: auto
