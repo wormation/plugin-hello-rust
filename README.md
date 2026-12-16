@@ -103,6 +103,9 @@ pipeline instead of unsigned GitHub releases.
 
 ## Build, test and pack locally
 
+Cargo pins the standalone [Wormation SDK](https://github.com/wormation/plugin-sdk)
+with `guest` enabled. Keep `Cargo.lock` in sync when upgrading the SDK.
+
 Prerequisites: Rust 1.99 with `rustup target add wasm32-unknown-unknown`,
 `cargo install wasm-tools --version 1.264.0 --locked`, Python 3.11+, and
 `wormation-server` on `PATH` (or `WORMATION_SERVER=/abs/path/to/wormation-server`).
