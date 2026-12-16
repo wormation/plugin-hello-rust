@@ -9,6 +9,6 @@ crate-type = ["cdylib"]
 
 [dependencies]
 serde_json = "1"
-wormation-plugin-sdk = { git = "https://github.com/wormation/wormation", rev = "9ed1b9e9f610d560ed6ad5be8982634b2abd0bca", features = ["guest"] }
+wormation-plugin-sdk = { version = "=0.1.0", git = "https://github.com/wormation/plugin-sdk", rev = "2b893f1a398250a13107530b93f6a823414d465b", features = ["guest"] }
 
 [workspace]
