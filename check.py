@@ -49,9 +49,11 @@ expected_rich = {
 
 def parse_cli_json(raw: str):
     """Parse JSON payload from wormation-server plugin test output (which may start with host log lines)."""
-    idx = raw.find("{")
-    assert idx != -1, raw
-    return json.loads(raw[idx:])
+    for line in raw.splitlines(keepends=True):
+        if line.lstrip().startswith("{"):
+            return json.loads(raw)
+        raw = raw[len(line):]
+    raise ValueError("Missing JSON result from wormation-server plugin test")
 
 
 with tempfile.TemporaryDirectory() as tmp:
