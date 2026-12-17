@@ -34,7 +34,7 @@ Other languages:
 
 ## Try the prebuilt release
 
-1. Download `hello-rust-1.2.0.wormation-plugin` from
+1. Download `hello-rust-1.3.0.wormation-plugin` from
    [GitHub Releases](https://github.com/wormation/plugin-hello-rust/releases).
 2. In your Wormation tenant, open **Admin settings → Plugins → Upload package**
    and select the `.wormation-plugin` file (not a raw `.wasm` file).
@@ -81,6 +81,20 @@ update these identifiers together before your first release:
 6. Replace `assets/hello.svg` with your own plain SVG icon, or remove `icon`
    and `[icons]` from `manifest.toml` and use a built-in icon name such as
    `message-square` in the descriptor.
+
+## Try the optional 0.3 clock
+
+With an extended host and SDK 0.2.0, build `examples/clock.rs` separately.
+It returns host UTC milliseconds for each input with its original index.
+Keep `clock.toml` in sync with the descriptor. The default Hello build uses
+the 0.2 world and remains the release target.
+
+```sh
+cargo build --locked --example clock --features clock --target wasm32-unknown-unknown --release
+wasm-tools component new target/wasm32-unknown-unknown/release/examples/clock.wasm -o clock.wasm
+"$WORMATION_SERVER" plugin pack --manifest clock.toml --component clock.wasm --output clock.wormation-plugin
+"$WORMATION_SERVER" plugin test clock.wormation-plugin --items items.json
+```
 
 ## Release on GitHub without a local compiler
 
@@ -129,9 +143,9 @@ cli="${WORMATION_SERVER:-wormation-server}"
 "$cli" plugin pack \
   --manifest manifest.toml \
   --component plugin.wasm \
-  --output hello-rust-1.2.0.wormation-plugin
+  --output hello-rust-1.3.0.wormation-plugin
 
-"$cli" plugin test hello-rust-1.2.0.wormation-plugin \
+"$cli" plugin test hello-rust-1.3.0.wormation-plugin \
   --items items.json \
   --config config.json
 ```

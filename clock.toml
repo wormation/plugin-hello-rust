@@ -1,0 +1,8 @@
+id = "clock"
+version = "1.0.0"
+protocol = "0.3.0"
+kinds = ["example.clock"]
+
+[execution."example.clock"]
+automatic_retry = false
+requires = ["clock"]
