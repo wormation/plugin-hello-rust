@@ -1,7 +1,6 @@
 use serde_json::{Map, Value, json};
-use wormation_plugin_sdk::guest::wormation::node::host::{
-    self, HttpRequest, LogLevel,
-};
+use wormation_plugin_sdk::forms::{Field, option, schema};
+use wormation_plugin_sdk::guest::wormation::node::host::{self, HttpRequest, LogLevel};
 use wormation_plugin_sdk::guest::{self, Context, Descriptor, NodeError, NodeResult, PortItems};
 
 const POSTMAN_ECHO_URL: &str = "https://postman-echo.com/post";
@@ -20,66 +19,20 @@ impl guest::exports::wormation::node::node::Guest for HelloRust {
             inputs: vec!["main".into()],
             outputs: vec!["main".into()],
             dynamic_outputs: true,
-            config_schema: json!({
-                "fields": [
-                    {
-                        "name": "mode",
-                        "label": "Greeting mode",
-                        "type": "select",
-                        "default": "standard",
-                        "options": [
-                            {"value": "standard", "label": "Standard"},
-                            {"value": "custom", "label": "Custom"}
-                        ]
-                    },
-                    {
-                        "name": "greeting",
-                        "label": "Custom greeting",
-                        "type": "string",
-                        "default": "Hello",
-                        "placeholder": "Welcome",
-                        "showIf": {"mode": ["custom"]}
-                    },
-                    {
-                        "name": "note",
-                        "label": "Note",
-                        "type": "text",
-                        "default": "",
-                        "placeholder": "Optional note added to each item"
-                    },
-                    {
-                        "name": "repeat",
-                        "label": "Repeat count",
-                        "type": "number",
-                        "default": 1
-                    },
-                    {
-                        "name": "uppercase",
-                        "label": "Uppercase",
-                        "type": "boolean",
-                        "default": false
-                    },
-                    {
-                        "name": "extraFields",
-                        "label": "Extra fields",
-                        "type": "keyValue",
-                        "default": []
-                    },
-                    {
-                        "name": "splitUnnamed",
-                        "label": "Route unnamed items separately",
-                        "type": "boolean",
-                        "default": false
-                    },
-                    {
-                        "name": "callPostmanEcho",
-                        "label": "Send to Postman Echo",
-                        "type": "boolean",
-                        "default": false
-                    }
-                ]
-            })
-            .to_string(),
+            config_schema: schema(json!({"fields":[
+                Field::select("mode", "Greeting mode", vec![
+                    option("standard", "Standard"), option("custom", "Custom"),
+                ]).default_value("standard").render(),
+                Field::text("greeting", "Custom greeting").default_value("Hello")
+                    .placeholder("Welcome").when("mode", &["custom"]).render(),
+                Field::multiline("note", "Note").default_value("")
+                    .placeholder("Optional note added to each item").render(),
+                Field::number("repeat", "Repeat count").default_value(1).render(),
+                Field::switch("uppercase", "Uppercase").default_value(false).render(),
+                Field::pairs("extraFields", "Extra fields").default_value(json!([])).render(),
+                Field::switch("splitUnnamed", "Route unnamed items separately").default_value(false).render(),
+                Field::switch("callPostmanEcho", "Send to Postman Echo").default_value(false).render(),
+            ]})).expect("valid greeting form").to_string(),
         }]
     }
 
@@ -104,7 +57,11 @@ impl guest::exports::wormation::node::node::Guest for HelloRust {
         let mode = match config.get("mode") {
             None | Some(Value::Null) => "standard",
             Some(Value::String(value)) if value == "standard" || value == "custom" => value,
-            _ => return Err(NodeError::Config("mode must be 'standard' or 'custom'".into())),
+            _ => {
+                return Err(NodeError::Config(
+                    "mode must be 'standard' or 'custom'".into(),
+                ));
+            }
         };
 
         let prefix = if mode == "custom" {
@@ -253,9 +210,8 @@ fn parse_repeat(value: Option<&Value>) -> Result<usize, NodeError> {
 }
 
 fn parse_extra_fields(value: Option<&Value>) -> Result<Map<String, Value>, NodeError> {
-    let invalid = || {
-        NodeError::Config("extraFields must be an array of {name, value} string pairs".into())
-    };
+    let invalid =
+        || NodeError::Config("extraFields must be an array of {name, value} string pairs".into());
     let Some(value) = value else {
         return Ok(Map::new());
     };
@@ -266,7 +222,10 @@ fn parse_extra_fields(value: Option<&Value>) -> Result<Map<String, Value>, NodeE
     let mut extras = Map::new();
     for entry in entries {
         let object = entry.as_object().ok_or_else(invalid)?;
-        let name = object.get("name").and_then(Value::as_str).ok_or_else(invalid)?;
+        let name = object
+            .get("name")
+            .and_then(Value::as_str)
+            .ok_or_else(invalid)?;
         let field_value = object
             .get("value")
             .and_then(Value::as_str)

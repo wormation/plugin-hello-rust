@@ -18,6 +18,8 @@ Other languages:
   (`greeting` with `showIf`), `text` (`note`), `number` (`repeat`, `1..=5`),
   `boolean` (`uppercase`, `splitUnnamed`, `callPostmanEcho`), and `keyValue`
   (`extraFields`), plus Wormation runtime expressions (`{{ $json.* }}`).
+  `src/lib.rs` builds the form with `wormation_plugin_sdk::forms::Field`
+  and validates its descriptor with `forms::schema`.
 - **Dynamic output ports:** `output_ports` returns `["main"]` by default and
   `["main", "unnamed"]` when **Route unnamed items separately** is enabled.
 - **Host logging:** `host::log` emits structured info logs during execution.
@@ -34,7 +36,7 @@ Other languages:
 
 ## Try the prebuilt release
 
-1. Download `hello-rust-1.3.0.wormation-plugin` from
+1. Download `hello-rust-1.4.0.wormation-plugin` from
    [GitHub Releases](https://github.com/wormation/plugin-hello-rust/releases).
 2. In your Wormation tenant, open **Admin settings → Plugins → Upload package**
    and select the `.wormation-plugin` file (not a raw `.wasm` file).
@@ -84,7 +86,7 @@ update these identifiers together before your first release:
 
 ## Try the optional 0.3 clock
 
-With an extended host and SDK 0.2.0, build `examples/clock.rs` separately.
+With an extended host and SDK 0.3.0, build `examples/clock.rs` separately.
 It returns host UTC milliseconds for each input with its original index.
 Keep `clock.toml` in sync with the descriptor. The default Hello build uses
 the 0.2 world and remains the release target.
@@ -117,8 +119,15 @@ pipeline instead of unsigned GitHub releases.
 
 ## Build, test and pack locally
 
-Cargo pins the standalone [Wormation SDK](https://github.com/wormation/plugin-sdk)
-with `guest` enabled. Keep `Cargo.lock` in sync when upgrading the SDK.
+With [just](https://just.systems/), run `just package` to build and write
+`<id>-<version>.wormation-plugin` in the repository root using `manifest.toml`.
+Run `just build` for WASM only, `just test` for standard checks, or
+`just validate` for the full suite. Run `just` to list recipes.
+The recipes look for `WORMATION_SERVER`, then `wormation-server` on `PATH`,
+then `../wormation/target/debug/wormation-server`.
+
+Cargo pins [Wormation SDK 0.3.0](https://github.com/wormation/plugin-sdk/tree/v0.3.0)
+with `guest` and `forms` enabled. Keep `Cargo.lock` in sync when upgrading the SDK.
 
 Prerequisites: Rust 1.99 with `rustup target add wasm32-unknown-unknown`,
 `cargo install wasm-tools --version 1.264.0 --locked`, Python 3.11+, and
@@ -143,9 +152,9 @@ cli="${WORMATION_SERVER:-wormation-server}"
 "$cli" plugin pack \
   --manifest manifest.toml \
   --component plugin.wasm \
-  --output hello-rust-1.3.0.wormation-plugin
+  --output hello-rust-1.4.0.wormation-plugin
 
-"$cli" plugin test hello-rust-1.3.0.wormation-plugin \
+"$cli" plugin test hello-rust-1.4.0.wormation-plugin \
   --items items.json \
   --config config.json
 ```
