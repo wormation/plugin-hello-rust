@@ -12,6 +12,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--full", action="store_true", help="Run additional negative config checks")
 args = parser.parse_args()
 
+subprocess.run(["cargo", "test", "--locked", "--example", "http_items"], check=True)
+
 cli = [os.getenv("WORMATION_SERVER", "wormation-server"), "plugin"]
 component = Path("plugin.wasm")
 print("SHA256", hashlib.sha256(component.read_bytes()).hexdigest())
@@ -106,7 +108,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def run_success(case):
         artifact, items_file, extra_args, expected = case
         raw = subprocess.check_output([*cli, "test", artifact, "--items", items_file, *extra_args], text=True)
-        assert "Processing 3 item(s)" in raw, raw
+        assert "Processing 3 item(s)" in raw and "postman_echo=false" in raw, raw
         result = parse_cli_json(raw)
         assert result == expected, (artifact, extra_args, result)
 

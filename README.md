@@ -84,9 +84,62 @@ update these identifiers together before your first release:
    and `[icons]` from `manifest.toml` and use a built-in icon name such as
    `message-square` in the descriptor.
 
+## Return HTTP data from a new integration
+
+Hello Rust 1.4.0 still formats one greeting per input, preserves input fields,
+and optionally routes unnamed items to `unnamed`. Echo is off by default and
+only adds `echo` when enabled. No upgrade or expression changes are needed.
+
+For a node whose **result is the API response**, try the standalone
+[HTTP example](examples/http_items.rs). It uses [local replies](examples/http-items.json)
+and the SDK's default `PortItems` type. Neither Hello nor Clock exports it.
+
+```sh
+cargo run --locked --example http_items
+cargo test --locked
+```
+
+In your new node, add `output_field()` to the descriptor's `fields` array.
+Pass the parsed config and a lazy iterator of host calls to `response_items`:
+
+```rust
+let port = response_items(&config, requests.iter().map(host::http_fetch))?;
+Ok(NodeResult::Output(vec![port]))
+```
+
+The worker injects credentials and redacts matching secrets in response
+headers and bodies. Check service errors before mapping, even on HTTP 200.
+Never log the full reply.
+
+| Response | `main` by default |
+|---|---|
+| `{"id":7,"body":"note"}` | `[{"id":7,"body":"note"}]` |
+| `{"items":[1,2],"next":"p"}` | `[{"items":[1,2],"next":"p"}]` |
+| `[{"id":1},2,null,[3],2]` | `[{"id":1},{"value":2},{"value":null},{"value":[3]},{"value":2}]` |
+| `[]` | `[]` |
+| `null` or an empty response | `[{}]` |
+| `false` or `""` | `[{"value":false}]` or `[{"value":""}]` |
+
+**Raw data (full response)** is a static checkbox. Omitting `useRawData`
+or setting it to `false` gives the table above. `true` returns one
+`{status, headers, body}` per successful request, even for `[]`. Other
+values fail before the first call. The example stops on a failed request,
+invalid JSON, or output exceeding 100,000 items or 16 MiB of serialized
+JSON across all inputs. Respect any lower host limits. For paged calls,
+bound requests and bytes, preserve page order, and use the first page's
+metadata when combining pages into one full response.
+
+Changing an existing integration's default to direct items is a breaking
+change. Release a new major version (new minor for 0.x) and keep the old
+version and grants available for pinned runs. In a draft, update mappings
+such as `{{ $json.body.id }}` to `{{ $json.id }}` or select full response.
+Save and reopen the draft. Check downstream action counts with multiple
+records and with `[]`, which skips the next action in direct mode.
+
 ## Try the optional 0.3 clock
 
-With an extended host and SDK 0.3.0, build `examples/clock.rs` separately.
+With Wormation 0.28+ supporting protocol 0.3.0 and SDK 0.3.0, build
+`examples/clock.rs` separately. The `clock` feature enables `guest-v3`.
 It returns host UTC milliseconds for each input with its original index.
 Keep `clock.toml` in sync with the descriptor. The default Hello build uses
 the 0.2 world and remains the release target.
@@ -143,9 +196,10 @@ python3 check.py
 ```
 
 `build.sh` compiles the Rust `cdylib` and converts it into the WebAssembly
-component `plugin.wasm`. `check.py` verifies both `plugin.wasm` and a temporary
-package offline (defaults, rich fields, dynamic ports, hidden field handling,
-invalid configs, and denied HTTP). To create a distributable package:
+component `plugin.wasm`. `check.py` runs the HTTP example tests, then verifies
+both `plugin.wasm` and a temporary package offline (defaults, rich fields,
+dynamic ports, hidden field handling, invalid configs, and denied HTTP).
+To create a distributable package:
 
 ```sh
 cli="${WORMATION_SERVER:-wormation-server}"

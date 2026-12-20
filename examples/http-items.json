@@ -1,0 +1,12 @@
+[
+  {"body":{"id":7,"body":"note","headers":[],"status":"open"},"items":[{"id":7,"body":"note","headers":[],"status":"open"}]},
+  {"body":{"items":[1,2],"next":"p"},"items":[{"items":[1,2],"next":"p"}]},
+  {"body":[{"id":1},2,null,[3],2],"items":[{"id":1},{"value":2},{"value":null},{"value":[3]},{"value":2}]},
+  {"body":[],"items":[]},
+  {"body":null,"items":[{}]},
+  {"body":false,"items":[{"value":false}]},
+  {"body":"ok","items":[{"value":"ok"}]},
+  {"body":0,"items":[{"value":0}]},
+  {"body":"","items":[{"value":""}]},
+  {"body":"Grüße 世界 👋","items":[{"value":"Grüße 世界 👋"}]}
+]

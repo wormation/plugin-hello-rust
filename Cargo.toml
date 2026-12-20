@@ -19,4 +19,8 @@ name = "clock"
 crate-type = ["cdylib"]
 required-features = ["clock"]
 
+[[example]]
+name = "http_items"
+test = true
+
 [workspace]
