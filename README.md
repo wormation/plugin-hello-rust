@@ -36,7 +36,7 @@ Other languages:
 
 ## Try the prebuilt release
 
-1. Download `hello-rust-1.4.0.wormation-plugin` from
+1. Download `hello-rust-1.4.1.wormation-plugin` from
    [GitHub Releases](https://github.com/wormation/plugin-hello-rust/releases).
 2. In your Wormation tenant, open **Admin settings → Plugins → Upload package**
    and select the `.wormation-plugin` file (not a raw `.wasm` file).
@@ -86,7 +86,7 @@ update these identifiers together before your first release:
 
 ## Return HTTP data from a new integration
 
-Hello Rust 1.4.0 still formats one greeting per input, preserves input fields,
+Hello Rust 1.4.1 still formats one greeting per input, preserves input fields,
 and optionally routes unnamed items to `unnamed`. Echo is off by default and
 only adds `echo` when enabled. No upgrade or expression changes are needed.
 
@@ -206,9 +206,9 @@ cli="${WORMATION_SERVER:-wormation-server}"
 "$cli" plugin pack \
   --manifest manifest.toml \
   --component plugin.wasm \
-  --output hello-rust-1.4.0.wormation-plugin
+  --output hello-rust-1.4.1.wormation-plugin
 
-"$cli" plugin test hello-rust-1.4.0.wormation-plugin \
+"$cli" plugin test hello-rust-1.4.1.wormation-plugin \
   --items items.json \
   --config config.json
 ```

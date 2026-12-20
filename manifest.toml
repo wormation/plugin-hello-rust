@@ -1,5 +1,5 @@
 id = "hello-rust"
-version = "1.4.0"
+version = "1.4.1"
 icon = "plugin:hello"
 kinds = ["example.hello-rust"]
 hosts = ["postman-echo.com"]
