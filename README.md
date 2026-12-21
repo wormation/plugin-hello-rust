@@ -1,224 +1,178 @@
-# Hello World Wormation plugin (Rust)
+# Hello World: a Wormation plugin in Rust
 
-A standalone **Rust** example and GitHub Template repository for building custom
-[Wormation](https://docs.wormation.com/) WebAssembly workflow nodes.
+This template builds one WebAssembly node, **Hello World (Rust)**. It reads
+items from `main`, sets `message` on each object and returns them in order on
+`main`. It needs no network access, credentials or running server.
 
-Other languages:
-[JavaScript](https://github.com/wormation/plugin-hello-javascript) ·
-[Python](https://github.com/wormation/plugin-hello-python)
+```text
+Input                 Default output
+{"name":"Ada"}   →    {"name":"Ada","message":"Hello Ada"}
+{"id":3}         →    {"id":3,"message":"Hello world"}
+```
 
-[Wormation documentation](https://docs.wormation.com/) ·
-[WASM plugin guide](https://docs.wormation.com/wormation/latest/plugins.html) ·
-[Build your first plugin](https://docs.wormation.com/wormation/latest/plugin-tutorial.html) ·
-[Wormation Agent Skills](https://github.com/wormation/agent-skills)
+## Build and run
 
-## What this example demonstrates
-
-- **Host-rendered editor fields:** `select` (`mode`), conditional `string`
-  (`greeting` with `showIf`), `text` (`note`), `number` (`repeat`, `1..=5`),
-  `boolean` (`uppercase`, `splitUnnamed`, `callPostmanEcho`), and `keyValue`
-  (`extraFields`), plus Wormation runtime expressions (`{{ $json.* }}`).
-  `src/lib.rs` builds the form with `wormation_plugin_sdk::forms::Field`
-  and validates its descriptor with `forms::schema`.
-- **Dynamic output ports:** `output_ports` returns `["main"]` by default and
-  `["main", "unnamed"]` when **Route unnamed items separately** is enabled.
-- **Host logging:** `host::log` emits structured info logs during execution.
-- **Package and node icons:** `manifest.toml` declares `assets/hello.svg`
-  under `[icons]` and uses it as the package icon (`icon = "plugin:hello"`);
-  the node selects the same icon with `plugin:hello` in its descriptor. The
-  Plugins page, the palette and the canvas show it (Wormation v0.20.0+).
-- **Postman Echo & dummy HTTP credential:** `manifest.toml` requests
-  `hosts = ["postman-echo.com"]` and `http_credential = true`. The node works
-  offline with zero grants approved; approving those capabilities enables the
-  host-injected **HTTP credential** picker and lets the optional **Send to
-  Postman Echo** toggle call `POST https://postman-echo.com/post` with
-  worker-side credential injection and automatic secret redaction.
-
-## Try the prebuilt release
-
-1. Download `hello-rust-1.4.1.wormation-plugin` from
-   [GitHub Releases](https://github.com/wormation/plugin-hello-rust/releases).
-2. In your Wormation tenant, open **Admin settings → Plugins → Upload package**
-   and select the `.wormation-plugin` file (not a raw `.wasm` file).
-3. Open **Manage capabilities** on the uploaded version:
-   - For offline transforms only, leave host and credential grants unchecked
-     and select **Enable**.
-   - To try Postman Echo with a dummy credential, approve `postman-echo.com`
-     and **HTTP credential**, then select **Enable**.
-4. Open or reload the flow editor and add **Hello World (Rust)** after
-   **Start**.
-
-### Try Postman Echo with a dummy HTTP credential
-
-1. Under **Credentials**, create an **HTTP Bearer** (or **HTTP Header** /
-   **HTTP Basic**) credential for origin `https://postman-echo.com` with any
-   dummy token such as `demo-secret-token`.
-2. In **Admin settings → Plugins → Manage capabilities**, ensure both
-   `postman-echo.com` and **HTTP credential** are approved for `hello-rust`.
-3. On the **Hello World (Rust)** node, select your dummy credential in the
-   host-injected **HTTP credential** picker and turn on **Send to Postman Echo**.
-4. Execute with `[{"name":"Ada"}]`. Inspect the output's `echo` object:
-   `echo.status` is `200`, `echo.data` echoes the formatted greeting, and
-   `echo.headers` shows that Wormation's worker redacted the dummy token before
-   returning the response to the WASM guest.
-
-## Start your own plugin from this template
-
-Click **Use this template** on GitHub to create your own repository, then
-update these identifiers together before your first release:
-
-1. Replace `hello-rust` in `manifest.toml` (`id`) and `Cargo.toml` (`package.name`).
-   Keep `[lib] name = "guest"` unless you also update `build.sh`.
-2. Replace `example.hello-rust` with your own namespace (for example
-   `acme.format`) in both `manifest.toml` (`kinds`) and `src/lib.rs`
-   (`descriptors()`). Avoid reserved namespaces (`core`, `trigger`, `ai`,
-   `vector`, `tenantpkg`, `integration`).
-3. Update `display_name`, `description`, `config_schema`, and `execute` in
-   `src/lib.rs`, and update `items.json`, `config.json`, `expected.json`, and
-   `check.py`.
-4. If your plugin needs no outbound HTTP calls or credentials, set `hosts = []`
-   and `http_credential = false` in `manifest.toml` and remove the Postman Echo
-   helper.
-5. Reset `version = "1.0.0"` in `manifest.toml` and `Cargo.toml`.
-6. Replace `assets/hello.svg` with your own plain SVG icon, or remove `icon`
-   and `[icons]` from `manifest.toml` and use a built-in icon name such as
-   `message-square` in the descriptor.
-
-## Return HTTP data from a new integration
-
-Hello Rust 1.4.1 still formats one greeting per input, preserves input fields,
-and optionally routes unnamed items to `unnamed`. Echo is off by default and
-only adds `echo` when enabled. No upgrade or expression changes are needed.
-
-For a node whose **result is the API response**, try the standalone
-[HTTP example](examples/http_items.rs). It uses [local replies](examples/http-items.json)
-and the SDK's default `PortItems` type. Neither Hello nor Clock exports it.
+Use Rust via `rustup` (CI uses 1.99.0). Install the target and component tool once:
 
 ```sh
-cargo run --locked --example http_items
-cargo test --locked
+rustup target add wasm32-unknown-unknown
+cargo install wasm-tools --version 1.264.0 --locked
 ```
 
-In your new node, add `output_field()` to the descriptor's `fields` array.
-Pass the parsed config and a lazy iterator of host calls to `response_items`:
-
-```rust
-let port = response_items(&config, requests.iter().map(host::http_fetch))?;
-Ok(NodeResult::Output(vec![port]))
-```
-
-The worker injects credentials and redacts matching secrets in response
-headers and bodies. Check service errors before mapping, even on HTTP 200.
-Never log the full reply.
-
-| Response | `main` by default |
-|---|---|
-| `{"id":7,"body":"note"}` | `[{"id":7,"body":"note"}]` |
-| `{"items":[1,2],"next":"p"}` | `[{"items":[1,2],"next":"p"}]` |
-| `[{"id":1},2,null,[3],2]` | `[{"id":1},{"value":2},{"value":null},{"value":[3]},{"value":2}]` |
-| `[]` | `[]` |
-| `null` or an empty response | `[{}]` |
-| `false` or `""` | `[{"value":false}]` or `[{"value":""}]` |
-
-**Raw data (full response)** is a static checkbox. Omitting `useRawData`
-or setting it to `false` gives the table above. `true` returns one
-`{status, headers, body}` per successful request, even for `[]`. Other
-values fail before the first call. The example stops on a failed request,
-invalid JSON, or output exceeding 100,000 items or 16 MiB of serialized
-JSON across all inputs. Respect any lower host limits. For paged calls,
-bound requests and bytes, preserve page order, and use the first page's
-metadata when combining pages into one full response.
-
-Changing an existing integration's default to direct items is a breaking
-change. Release a new major version (new minor for 0.x) and keep the old
-version and grants available for pinned runs. In a draft, update mappings
-such as `{{ $json.body.id }}` to `{{ $json.id }}` or select full response.
-Save and reopen the draft. Check downstream action counts with multiple
-records and with `[]`, which skips the next action in direct mode.
-
-## Try the optional 0.3 clock
-
-With Wormation 0.28+ supporting protocol 0.3.0 and SDK 0.3.0, build
-`examples/clock.rs` separately. The `clock` feature enables `guest-v3`.
-It returns host UTC milliseconds for each input with its original index.
-Keep `clock.toml` in sync with the descriptor. The default Hello build uses
-the 0.2 world and remains the release target.
-
-```sh
-cargo build --locked --example clock --features clock --target wasm32-unknown-unknown --release
-wasm-tools component new target/wasm32-unknown-unknown/release/examples/clock.wasm -o clock.wasm
-"$WORMATION_SERVER" plugin pack --manifest clock.toml --component clock.wasm --output clock.wormation-plugin
-"$WORMATION_SERVER" plugin test clock.wormation-plugin --items items.json
-```
-
-## Release on GitHub without a local compiler
-
-This repository includes `.github/workflows/ci.yml` (read-only checks on
-pushes and pull requests) and `.github/workflows/release.yml` (tag-triggered
-releases via [wormation/plugin-release-action](https://github.com/wormation/plugin-release-action)).
-
-```sh
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-The tag must match `v<version>` from `manifest.toml` (canonical SemVer without
-build metadata; a suffix such as `-rc.1` marks a GitHub prerelease). Check the
-Actions job summary for the release link and SHA-256 hashes. Add the
-`wormation-plugin` repository topic under **About** for public discovery.
-Private repositories stay private; share their `.wormation-plugin` asset
-manually. For signature-required installations, use a separate trusted signing
-pipeline instead of unsigned GitHub releases.
-
-## Build, test and pack locally
-
-With [just](https://just.systems/), run `just package` to build and write
-`<id>-<version>.wormation-plugin` in the repository root using `manifest.toml`.
-Run `just build` for WASM only, `just test` for standard checks, or
-`just validate` for the full suite. Run `just` to list recipes.
-The recipes look for `WORMATION_SERVER`, then `wormation-server` on `PATH`,
-then `../wormation/target/debug/wormation-server`.
-
-Cargo pins [Wormation SDK 0.3.0](https://github.com/wormation/plugin-sdk/tree/v0.3.0)
-with `guest` and `forms` enabled. Keep `Cargo.lock` in sync when upgrading the SDK.
-
-Prerequisites: Rust 1.99 with `rustup target add wasm32-unknown-unknown`,
-`cargo install wasm-tools --version 1.264.0 --locked`, Python 3.11+, and
-`wormation-server` on `PATH` (or `WORMATION_SERVER=/abs/path/to/wormation-server`).
-Use a packer, CI verifier and runtime supporting `wormation:node@0.2.0`.
-
-Package and node icons need Wormation v0.20.0 or later on the packer,
-servers and workers; older versions reject `icon` and `[icons]`.
+Build from the repository root. This step only needs Rust and `wasm-tools`.
 
 ```sh
 sh build.sh
-python3 check.py
 ```
 
-`build.sh` compiles the Rust `cdylib` and converts it into the WebAssembly
-component `plugin.wasm`. `check.py` runs the HTTP example tests, then verifies
-both `plugin.wasm` and a temporary package offline (defaults, rich fields,
-dynamic ports, hidden field handling, invalid configs, and denied HTTP).
-To create a distributable package:
+To run `plugin.wasm` locally, put `wormation-server` (0.26+) on `PATH` or set
+`WORMATION_SERVER` to the binary's absolute path. No database is required.
 
 ```sh
 cli="${WORMATION_SERVER:-wormation-server}"
-"$cli" plugin pack \
-  --manifest manifest.toml \
-  --component plugin.wasm \
-  --output hello-rust-1.4.1.wormation-plugin
-
-"$cli" plugin test hello-rust-1.4.1.wormation-plugin \
-  --items items.json \
-  --config config.json
+"$cli" plugin test plugin.wasm --items items.json
+"$cli" plugin test plugin.wasm --items items.json --config config.json
 ```
 
-- **Signing:** Add `--signing-key /path/to/ed25519-seed` if your Wormation
-  instance sets `WORMATION_PLUGIN_SIGNING_KEY`. Never commit private seeds.
-- **Upgrades:** Installed versions are immutable and saved nodes stay pinned to
-  their version and component SHA-256. Bump `version` in `manifest.toml`,
-  rebuild, upload, and replace the node in a draft before retiring old versions.
-- **Directory installation:** To share the node across all tenants without a
-  manifest, place `plugin.wasm` in `WORMATION_PLUGIN_DIR` on the server and
-  every worker (and set `WORMATION_PLUGIN_HTTP_ALLOW=example.hello-rust=postman-echo.com`
-  if enabling Postman Echo) and restart them.
+The first run matches [expected.json](expected.json). The second uses
+`{"greeting":"Hi"}` from [config.json](config.json). Change `Hi` to `Welcome`
+and rerun the second command. Settings changes need no rebuild. Restore `Hi`
+before running the checks below.
+
+## How Wormation loads and runs the plugin
+
+The Wormation worker runs the node inside its **plugin host**. The WebAssembly
+component is the **guest**. In [src/lib.rs](src/lib.rs), `guest::export!`
+exposes the three methods of the `Guest` trait. The host calls those methods
+directly, so the plugin needs no `fn main()`.
+
+The diagram follows an installed tenant package using `wormation:node@0.2.0`.
+For **Hello World (Rust)**, follow **Fixed ports** and **Output** and skip
+both optional host calls. The node uses the `greeting` setting to write
+`message` on each item and returns `guest::main(items)`, the SDK shortcut
+for output on `main`.
+
+**The worker caches the compiled component and creates a fresh guest for each execution.**
+
+```mermaid
+sequenceDiagram
+  autonumber
+  box Wormation worker
+    participant W as Run executor
+    participant H as Plugin host
+    participant G as WASM guest
+  end
+
+  W->>H: Resolve installed kinds
+  opt Component missing from cache
+    H-->>W: Compilation pending
+    Note over W,G: The worker releases the run while the host compiles the component.
+    H->>G: descriptors()
+    G-->>H: Kinds, forms and ports
+    W->>H: Retry after compilation
+  end
+  H-->>W: Node registry ready
+
+  W->>H: Run with config and items
+  Note over H,G: Create a fresh guest instance
+  alt Fixed ports
+    Note over H,G: Use the descriptor's output names
+  else Dynamic ports
+    H->>G: output_ports(kind, config)
+    G-->>H: Port names
+  end
+
+  H->>G: execute(kind, ctx)
+  opt Guest logs a message
+    G->>H: host::log(level, message)
+  end
+  opt Guest requests HTTP
+    G->>H: host::http_fetch(request)
+    H-->>G: HTTP response or error
+  end
+
+  alt Output
+    G-->>H: NodeResult::Output
+    H-->>W: Validated items by port
+  else Suspend
+    G-->>H: NodeResult::Suspend(until)
+    H-->>W: Parsed RFC 3339 deadline
+    W->>H: Run again when due
+    Note over H,G: Resolve ports on a fresh instance
+    H->>G: execute(kind, ctx)<br/>ctx.resumed = true
+  else Guest error
+    G-->>H: NodeError::Config or<br/>NodeError::Execution
+    H-->>W: Node error
+  end
+```
+
+The `plugin test` command above runs the guest locally without a worker or
+network access.
+
+## Make your first code change
+
+Open [src/lib.rs](src/lib.rs). The `Guest` trait defines three methods:
+
+| Method | What to edit |
+| --- | --- |
+| `descriptors` | The palette entry, input and output ports, and the **Greeting** text field. |
+| `output_ports` | For dynamic routing, return the ports available for the current settings. |
+| `execute` | The loop that formats each message. Try adding `!` after `{name}`. |
+
+`execute` uses `Hello` when the greeting is omitted and rejects blank or
+non-string greetings. A missing, blank or non-string name becomes `world` in
+the message. The original `name` and other fields stay intact.
+
+After changing Rust, rebuild and update the expected messages in
+[expected.json](expected.json) and [check.py](check.py). With Python 3.11+:
+
+```sh
+sh build.sh
+python3 check.py --full
+```
+
+If you use [just](https://just.systems/), `just run` builds and runs the
+configured example. `just validate` checks formatting, the component, a
+temporary package and the offline HTTP example. Run `just` for all recipes.
+
+## Create your own plugin
+
+1. Select **Use this template** on GitHub. Give the package a new `id` in
+   [manifest.toml](manifest.toml) and the same `name` in [Cargo.toml](Cargo.toml).
+   Set both versions to `1.0.0`. Keep the library name `guest` for `build.sh`.
+2. Replace `example.hello-rust` in `kinds` and `descriptors()` with a namespaced
+   kind such as `acme.greet`. Update the display name, description and
+   [icon](assets/hello.svg). Run `cargo check` to refresh `Cargo.lock` after
+   renaming, then commit the lockfile.
+3. Adapt the form, transform and fixtures. Keep the grants empty for an offline
+   node. [SDK 0.4.0](https://github.com/wormation/plugin-sdk/releases/tag/v0.4.0)
+   provides `guest` and `forms`. The default guest exports protocol `0.2.0`.
+   See the [offline HTTP example](examples/README.md) for response handling.
+
+## Package and install
+
+Run `just package` or, for this template:
+
+```sh
+"$cli" plugin pack --manifest manifest.toml --component plugin.wasm \
+  --output hello-rust-2.0.0.wormation-plugin
+```
+
+The CLI requires a fresh output path; `just package` replaces the local build
+after packing succeeds. Upload the `.wormation-plugin` under
+**Admin settings → Plugins**, enable it, then reload the editor and look under
+**Data**. For installations requiring signatures, use the
+[signing instructions](https://docs.wormation.com/wormation/latest/plugins.html).
+GitHub CI checks pushes and pull requests; a `v<version>` tag matching the
+manifest triggers the unsigned release workflow.
+
+**Upgrading from 1.x:** Keep [1.4.1](https://github.com/wormation/plugin-hello-rust/tree/v1.4.1)
+enabled for pinned flows. Version 2 uses `greeting` directly. It removes the
+mode selector, repeat, uppercase, note, extra fields, `unnamed` output, Postman
+Echo and `credentialConfigured`. Check settings, connections and downstream
+expressions in a draft before switching versions.
+
+[Plugin tutorial](https://docs.wormation.com/wormation/latest/plugin-tutorial.html) ·
+[JavaScript template](https://github.com/wormation/plugin-hello-javascript) ·
+[Python template](https://github.com/wormation/plugin-hello-python) ·
+[Agent skills](https://github.com/wormation/agent-skills)

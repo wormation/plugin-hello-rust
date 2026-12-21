@@ -43,7 +43,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hello-rust"
-version = "1.4.1"
+version = "2.0.0"
 dependencies = [
  "serde_json",
  "wormation-plugin-sdk",
@@ -309,9 +309,9 @@ dependencies = [
 
 [[package]]
 name = "wormation-plugin-sdk"
-version = "0.3.0"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "16a265bbbc198864d4d14c8097acc1b6c9a802fa9a9af5c16725e19b359d6061"
+checksum = "e30912a827299a1865241bcff9fc6d24cc1e4e371fbe58119bc5d1dc745ad6af"
 dependencies = [
  "serde_json",
  "wit-bindgen",

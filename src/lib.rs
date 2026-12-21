@@ -1,307 +1,87 @@
-use serde_json::{Map, Value, json};
-use wormation_plugin_sdk::forms::{Field, option, schema};
-use wormation_plugin_sdk::guest::wormation::node::host::{self, HttpRequest, LogLevel};
-use wormation_plugin_sdk::guest::{self, Context, Descriptor, NodeError, NodeResult, PortItems};
+//! A Wormation node is a library. Start at descriptors() for setup or execute() for a run.
+use serde_json::{Value, json};
+use wormation_plugin_sdk::forms::{Field, schema};
+use wormation_plugin_sdk::guest::exports::wormation::node::node::Guest;
+use wormation_plugin_sdk::guest::{self, Context, Descriptor, NodeError, NodeResult};
 
-const POSTMAN_ECHO_URL: &str = "https://postman-echo.com/post";
-const MAX_ECHO_ITEMS: usize = 10;
+// Share the default between the editor and runs that omit the setting.
+const DEFAULT_GREETING: &str = "Hello";
 
 struct HelloRust;
 
-impl guest::exports::wormation::node::node::Guest for HelloRust {
+impl Guest for HelloRust {
+    /// Discovery: tell Wormation how to display and configure this node.
     fn descriptors() -> Vec<Descriptor> {
+        // The first argument is the saved JSON key; the second is the editor label.
+        let greeting = Field::text("greeting", "Greeting")
+            .description("Text to put before each name.")
+            .default_value(DEFAULT_GREETING)
+            .required(true)
+            .render();
+
         vec![Descriptor {
-            kind: "example.hello-rust".into(),
+            kind: "example.hello-rust".into(), // Must match manifest.toml.
             display_name: "Hello World (Rust)".into(),
-            category: "Examples".into(),
-            description: "Formats a greeting using host-rendered fields, dynamic ports, and an optional Postman Echo call.".into(),
-            icon: "plugin:hello".into(),
+            category: "Data".into(), // Palette section for item transforms.
+            description: "Writes a greeting to each item's message field.".into(),
+            icon: "plugin:hello".into(), // Defined under [icons] in manifest.toml.
             inputs: vec!["main".into()],
             outputs: vec!["main".into()],
-            dynamic_outputs: true,
-            config_schema: schema(json!({"fields":[
-                Field::select("mode", "Greeting mode", vec![
-                    option("standard", "Standard"), option("custom", "Custom"),
-                ]).default_value("standard").render(),
-                Field::text("greeting", "Custom greeting").default_value("Hello")
-                    .placeholder("Welcome").when("mode", &["custom"]).render(),
-                Field::multiline("note", "Note").default_value("")
-                    .placeholder("Optional note added to each item").render(),
-                Field::number("repeat", "Repeat count").default_value(1).render(),
-                Field::switch("uppercase", "Uppercase").default_value(false).render(),
-                Field::pairs("extraFields", "Extra fields").default_value(json!([])).render(),
-                Field::switch("splitUnnamed", "Route unnamed items separately").default_value(false).render(),
-                Field::switch("callPostmanEcho", "Send to Postman Echo").default_value(false).render(),
-            ]})).expect("valid greeting form").to_string(),
+            dynamic_outputs: false,
+            // Validate the form we defined above, then encode it for the host.
+            config_schema: schema(json!({"fields": [greeting]}))
+                .expect("valid greeting form")
+                .to_string(),
         }]
     }
 
-    fn output_ports(_kind: String, config: String) -> Vec<String> {
-        let split = serde_json::from_str::<Value>(&config)
-            .ok()
-            .and_then(|value| value.get("splitUnnamed").and_then(Value::as_bool))
-            .unwrap_or(false);
-        if split {
-            vec!["main".into(), "unnamed".into()]
-        } else {
-            vec!["main".into()]
-        }
+    /// Required by Guest. With dynamic_outputs off, the host uses outputs directly.
+    fn output_ports(_kind: String, _config: String) -> Vec<String> {
+        vec!["main".into()]
     }
 
+    /// Execution: read settings once, then transform every item in input order.
     fn execute(_kind: String, ctx: Context) -> Result<NodeResult, NodeError> {
-        let config_value = guest::parse_config(&ctx)?;
-        let config = config_value
+        // CLI callers can bypass the editor. Report bad settings as config errors.
+        let config = guest::parse_config(&ctx)?;
+        let config = config
             .as_object()
-            .ok_or_else(|| NodeError::Config("config must be a JSON object".into()))?;
-
-        let mode = match config.get("mode") {
-            None | Some(Value::Null) => "standard",
-            Some(Value::String(value)) if value == "standard" || value == "custom" => value,
+            .ok_or_else(|| NodeError::Config("config must be an object".into()))?;
+        let greeting = match config.get("greeting") {
+            None => DEFAULT_GREETING,
+            Some(Value::String(text)) if !text.trim().is_empty() => text.trim(),
             _ => {
                 return Err(NodeError::Config(
-                    "mode must be 'standard' or 'custom'".into(),
+                    "greeting must be a non-empty string".into(),
                 ));
             }
         };
 
-        let prefix = if mode == "custom" {
-            match config.get("greeting") {
-                Some(Value::String(value)) if !value.trim().is_empty() => value.trim(),
-                _ => {
-                    return Err(NodeError::Config(
-                        "greeting must be a non-empty string".into(),
-                    ));
-                }
-            }
-        } else {
-            "Hello"
+        // Each port carries a JSON array. A missing input produces no greetings.
+        let Some(input) = ctx.inputs.iter().find(|input| input.port == "main") else {
+            return guest::main(vec![]);
         };
+        let mut items: Vec<Value> = serde_json::from_str(&input.items)
+            .map_err(|error| NodeError::Execution(error.to_string()))?;
 
-        let note = match config.get("note") {
-            None | Some(Value::Null) => None,
-            Some(Value::String(value)) => {
-                let trimmed = value.trim();
-                if trimmed.is_empty() {
-                    None
-                } else {
-                    Some(trimmed.to_owned())
-                }
-            }
-            _ => return Err(NodeError::Config("note must be a string".into())),
-        };
-
-        let repeat = parse_repeat(config.get("repeat"))?;
-        let uppercase = parse_bool(config.get("uppercase"), "uppercase")?;
-        let extras = parse_extra_fields(config.get("extraFields"))?;
-        let split_unnamed = parse_bool(config.get("splitUnnamed"), "splitUnnamed")?;
-        let call_postman_echo = parse_bool(config.get("callPostmanEcho"), "callPostmanEcho")?;
-        let credential_configured = config
-            .get("credential")
-            .and_then(Value::as_str)
-            .is_some_and(|value| !value.trim().is_empty());
-
-        let items: Vec<Value> = match ctx.inputs.iter().find(|input| input.port == "main") {
-            Some(main) => serde_json::from_str(&main.items)
-                .map_err(|error| NodeError::Execution(error.to_string()))?,
-            None => Vec::new(),
-        };
-
-        if call_postman_echo && items.len() > MAX_ECHO_ITEMS {
-            return Err(NodeError::Config(format!(
-                "callPostmanEcho supports at most {MAX_ECHO_ITEMS} items per run"
-            )));
-        }
-
-        host::log(
-            LogLevel::Info,
-            &format!(
-                "Processing {} item(s) in {mode} mode (postman_echo={call_postman_echo})",
-                items.len()
-            ),
-        );
-
-        let mut main_items = Vec::new();
-        let mut unnamed_items = Vec::new();
-
-        for mut item in items {
+        // Customize this loop first. Updating each object preserves its other fields.
+        for item in &mut items {
             let object = item
                 .as_object_mut()
                 .ok_or_else(|| NodeError::Execution("expected an object item".into()))?;
-
-            let (has_name, name) = match object.get("name").and_then(Value::as_str) {
-                Some(raw) if !raw.trim().is_empty() => (true, raw.trim().to_owned()),
-                _ => (false, "world".to_owned()),
-            };
-
-            let single = format!("{prefix} {name}");
-            let mut message = std::iter::repeat_n(single.as_str(), repeat)
-                .collect::<Vec<_>>()
-                .join(", ");
-            if uppercase {
-                message = message.to_uppercase();
-            }
-
-            object.insert("message".into(), Value::String(message.clone()));
-            object.insert(
-                "credentialConfigured".into(),
-                Value::Bool(credential_configured),
-            );
-            if let Some(ref note_text) = note {
-                object.insert("note".into(), Value::String(note_text.clone()));
-            }
-            if !extras.is_empty() {
-                object.insert("extras".into(), Value::Object(extras.clone()));
-            }
-
-            if call_postman_echo {
-                let echo = call_echo(&message, &name, note.as_deref(), &extras)?;
-                object.insert("echo".into(), echo);
-            }
-
-            if split_unnamed && !has_name {
-                unnamed_items.push(item);
-            } else {
-                main_items.push(item);
-            }
+            let name = object
+                .get("name")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .unwrap_or("world");
+            object.insert("message".into(), format!("{greeting} {name}").into());
         }
 
-        let mut outputs = vec![PortItems {
-            port: "main".into(),
-            items: serde_json::to_string(&main_items)
-                .map_err(|error| NodeError::Execution(error.to_string()))?,
-        }];
-        if split_unnamed {
-            outputs.push(PortItems {
-                port: "unnamed".into(),
-                items: serde_json::to_string(&unnamed_items)
-                    .map_err(|error| NodeError::Execution(error.to_string()))?,
-            });
-        }
-        Ok(NodeResult::Output(outputs))
+        // The SDK serializes the array and labels the output port "main".
+        guest::main(items)
     }
 }
 
-fn parse_bool(value: Option<&Value>, name: &str) -> Result<bool, NodeError> {
-    match value {
-        None | Some(Value::Null) => Ok(false),
-        Some(Value::Bool(flag)) => Ok(*flag),
-        _ => Err(NodeError::Config(format!("{name} must be a boolean"))),
-    }
-}
-
-fn parse_repeat(value: Option<&Value>) -> Result<usize, NodeError> {
-    let invalid = || NodeError::Config("repeat must be an integer between 1 and 5".into());
-    match value {
-        None | Some(Value::Null) => Ok(1),
-        Some(Value::Number(number)) => {
-            if let Some(count) = number.as_u64() {
-                if (1..=5).contains(&count) {
-                    return Ok(count as usize);
-                }
-            } else if let Some(float) = number.as_f64() {
-                if float.is_finite() && float.fract() == 0.0 && (1.0..=5.0).contains(&float) {
-                    return Ok(float as usize);
-                }
-            }
-            Err(invalid())
-        }
-        _ => Err(invalid()),
-    }
-}
-
-fn parse_extra_fields(value: Option<&Value>) -> Result<Map<String, Value>, NodeError> {
-    let invalid =
-        || NodeError::Config("extraFields must be an array of {name, value} string pairs".into());
-    let Some(value) = value else {
-        return Ok(Map::new());
-    };
-    if value.is_null() {
-        return Ok(Map::new());
-    }
-    let entries = value.as_array().ok_or_else(invalid)?;
-    let mut extras = Map::new();
-    for entry in entries {
-        let object = entry.as_object().ok_or_else(invalid)?;
-        let name = object
-            .get("name")
-            .and_then(Value::as_str)
-            .ok_or_else(invalid)?;
-        let field_value = object
-            .get("value")
-            .and_then(Value::as_str)
-            .ok_or_else(invalid)?;
-        let key = name.trim();
-        if !key.is_empty() {
-            extras.insert(key.to_owned(), Value::String(field_value.to_owned()));
-        }
-    }
-    Ok(extras)
-}
-
-fn call_echo(
-    message: &str,
-    name: &str,
-    note: Option<&str>,
-    extras: &Map<String, Value>,
-) -> Result<Value, NodeError> {
-    let mut payload = Map::new();
-    payload.insert("message".into(), Value::String(message.to_owned()));
-    payload.insert("name".into(), Value::String(name.to_owned()));
-    if let Some(note_text) = note {
-        payload.insert("note".into(), Value::String(note_text.to_owned()));
-    }
-    if !extras.is_empty() {
-        payload.insert("extras".into(), Value::Object(extras.clone()));
-    }
-    let body = serde_json::to_vec(&Value::Object(payload))
-        .map_err(|error| NodeError::Execution(error.to_string()))?;
-
-    let response = host::http_fetch(&HttpRequest {
-        method: "POST".into(),
-        url: POSTMAN_ECHO_URL.into(),
-        headers: vec![
-            ("content-type".into(), "application/json".into()),
-            ("accept".into(), "application/json".into()),
-        ],
-        body: Some(body),
-    })
-    .map_err(NodeError::Execution)?;
-
-    if !(200..300).contains(&response.status) {
-        return Err(NodeError::Execution(format!(
-            "Postman Echo returned HTTP {}",
-            response.status
-        )));
-    }
-
-    let parsed: Value = serde_json::from_slice(&response.body)
-        .map_err(|_| NodeError::Execution("Postman Echo returned invalid JSON".into()))?;
-    let body_obj = parsed
-        .as_object()
-        .ok_or_else(|| NodeError::Execution("Postman Echo returned invalid JSON".into()))?;
-
-    let url = body_obj
-        .get("url")
-        .and_then(Value::as_str)
-        .unwrap_or(POSTMAN_ECHO_URL);
-    let data = body_obj
-        .get("json")
-        .filter(|value| !value.is_null())
-        .or_else(|| body_obj.get("data"))
-        .cloned()
-        .unwrap_or(Value::Null);
-    let headers = body_obj
-        .get("headers")
-        .filter(|value| value.is_object())
-        .cloned()
-        .unwrap_or_else(|| Value::Object(Map::new()));
-
-    Ok(json!({
-        "status": response.status,
-        "url": url,
-        "data": data,
-        "headers": headers,
-    }))
-}
-
+// Export these methods through the SDK's WebAssembly interface.
 guest::export!(HelloRust with_types_in guest);

@@ -1,12 +1,3 @@
 {
-  "mode": "custom",
-  "greeting": "Hi",
-  "note": "Demo note",
-  "repeat": 2,
-  "uppercase": true,
-  "extraFields": [
-    {"name": "source", "value": "hello-plugin"},
-    {"name": "", "value": "ignored"}
-  ],
-  "splitUnnamed": true
+  "greeting": "Hi"
 }

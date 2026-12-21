@@ -4,9 +4,11 @@ use wormation_plugin_sdk::forms::Field;
 use wormation_plugin_sdk::guest::wormation::node::host::HttpResponse;
 use wormation_plugin_sdk::guest::{NodeError, PortItems};
 
+// These limits apply to all responses combined, including repeated requests.
 const MAX_ITEMS: usize = 100_000;
 const MAX_BYTES: usize = 16 * 1024 * 1024;
 
+/// Add this fixed checkbox to a node form to offer the full response envelope.
 pub fn output_field() -> Value {
     let mut field = Field::switch("useRawData", "Raw data (full response)")
         .default_value(false)
@@ -46,6 +48,7 @@ pub fn response_items(
                 .map_err(|_| NodeError::Execution("Invalid JSON response".into()))?
         };
         // Check any service-specific error fields here, before choosing a mode.
+        // Full mode keeps a response together. Direct mode splits the outer array once.
         let rows = if raw {
             let headers: Value = response.headers.into_iter().collect();
             let mut envelope = json!({"status": status, "headers": headers});
@@ -93,6 +96,7 @@ fn fixture(body: &Value) -> HttpResponse {
     }
 }
 
+// Run both modes against local replies with `cargo run --example http_items`.
 fn main() {
     let cases: Vec<Value> = serde_json::from_str(include_str!("http-items.json")).unwrap();
     for case in cases {

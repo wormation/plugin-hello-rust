@@ -1,26 +1,30 @@
 [package]
+# Keep the package name and version in sync with manifest.toml.
 name = "hello-rust"
-version = "1.4.1"
+version = "2.0.0"
 edition = "2024"
+publish = false
 
 [lib]
+# Build a library the host can call. build.sh looks for guest.wasm.
 name = "guest"
 crate-type = ["cdylib"]
 
 [dependencies]
+# Wormation passes settings and items as JSON strings.
 serde_json = "1"
-wormation-plugin-sdk = { version = "=0.3.0", features = ["guest", "forms"] }
+# `guest` provides protocol 0.2.0 bindings; `forms` builds the editor fields.
+wormation-plugin-sdk = { version = "=0.4.0", features = ["guest", "forms"] }
 
-[features]
-clock = ["wormation-plugin-sdk/guest-v3"]
-
-[[example]]
-name = "clock"
-crate-type = ["cdylib"]
-required-features = ["clock"]
+# Favor a small WASM file and let Rust remove unused code across crates.
+[profile.release]
+opt-level = "s"
+lto = true
 
 [[example]]
+# Include the offline HTTP mapping tests in `cargo test`.
 name = "http_items"
 test = true
 
+# Keep this template standalone even when cloned inside a Cargo workspace.
 [workspace]

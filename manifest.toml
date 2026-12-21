@@ -1,9 +1,16 @@
+# Stable package ID and release version. Bump the version before each upload.
 id = "hello-rust"
-version = "1.4.1"
-icon = "plugin:hello"
-kinds = ["example.hello-rust"]
-hosts = ["postman-echo.com"]
-http_credential = true
+version = "2.0.0"
 
+# List every kind returned by descriptors(). The default protocol (0.2.0)
+# needs no protocol or execution settings.
+kinds = ["example.hello-rust"]
+
+# This transform runs offline: no outbound hosts or saved HTTP credentials.
+hosts = []
+http_credential = false
+
+# The package and node use the same icon. The packer embeds the SVG below.
+icon = "plugin:hello"
 [icons]
 hello = "assets/hello.svg"
